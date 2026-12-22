@@ -12,7 +12,7 @@ from typing import Any
 
 # Entity type -> (human label, why the policy treats it as sensitive)
 ENTITY_INFO: dict[str, tuple[str, str]] = {
-    "AADHAAR": ("Aadhaar number", "A 12-digit Indian national ID with a valid checksum. It identifies a person and is protected under the DPDP Act."),
+    "AADHAAR": ("Aadhaar number", "A 12-digit number in the format of an Indian Aadhaar national ID. Real Aadhaar numbers identify a person and are protected under the DPDP Act."),
     "PAN": ("PAN card number", "An Indian tax ID (5 letters, 4 digits, 1 letter). It is a financial identifier tied to one person."),
     "UPI_ID": ("UPI ID", "A payment address (name@bank). It can be used to request money from the owner."),
     "IFSC": ("IFSC bank code", "A bank branch code that appears together with account details."),

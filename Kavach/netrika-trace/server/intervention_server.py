@@ -638,18 +638,12 @@ async def api_chat(request: web.Request) -> web.Response:
             ),
         )
 
-        dlp_data = {
-            "incident_id": dlp_result.get("incident_id", ""),
-            "decision": dlp_result.get("decision", "ALLOW"),
-            "risk_score": dlp_result.get("risk_score", 0),
-            "intent_label": dlp_result.get("intent_label", ""),
-            "entities_found": dlp_result.get("entities_found", []),
-            "code_detected": dlp_result.get("code_detected", False),
-            "secrets_detected": dlp_result.get("secrets_detected", False),
-        }
+        dlp_data = _dlp_payload_from_result(dlp_result)
+        explanation = dlp_data.get("explanation") or {}
 
         # Broadcast DLP incident to WebSocket for dashboard
         ws_event = {
+            "block_reason": explanation.get("summary", "") if dlp_data["decision"] != "ALLOW" else "",
             "id": dlp_data["incident_id"],
             "decision": dlp_data["decision"],
             "risk_score": dlp_data["risk_score"],
@@ -672,11 +666,12 @@ async def api_chat(request: web.Request) -> web.Response:
         # 2. Forward to LLM (even if warned, block only if BLOCK)
         llm_response = ""
         if dlp_data["decision"] == "BLOCK":
+            why = explanation.get("headline") or "Sensitive data was detected"
             llm_response = (
                 "⚠️ Your message was BLOCKED by the DLP system. "
-                "Sensitive data (risk score: {}) was detected. "
+                "{} (risk score: {}). "
                 "The message was not sent to the AI model."
-            ).format(dlp_data["risk_score"])
+            ).format(why, dlp_data["risk_score"])
         else:
             llm_response = await loop.run_in_executor(
                 None,

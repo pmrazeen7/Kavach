@@ -28,8 +28,11 @@ SECRET_PATTERNS = {
     "JWT_TOKEN": re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
     # ENV_VARIABLE: must have = followed by a value with special chars or quoted, and be at line start
     # Requires at least one non-alphanumeric char in value to reduce false-positives on plain text
+    # A secret-looking NAME (KEY, SECRET, TOKEN, PASSWORD...) with any real value is a leak even when the
+    # value is plain letters and digits; other names still need a value with special characters.
     "ENV_VARIABLE": re.compile(
-        r'^[A-Z][A-Z0-9_]{2,}=(?:["\'][^\s"\'][^\s"\']|[^\s"\'][^\s"\'].*?[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>/?])',
+        r'^(?:[A-Z][A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|PWD|CREDENTIAL)S?[A-Z0-9_]*=["\']?[^\s"\']{6,}'
+        r'|[A-Z][A-Z0-9_]{2,}=(?:["\'][^\s"\'][^\s"\']|[^\s"\'][^\s"\'].*?[!@#$%^&*()_+\-=\[\]{};\':"\\|,.<>/?]))',
         re.MULTILINE
     ),
     "DATABASE_URL": re.compile(r"(?:postgres|postgresql|mysql|mongodb|redis):\/\/[^\s]+"),

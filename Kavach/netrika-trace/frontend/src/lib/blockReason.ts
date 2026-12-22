@@ -2,7 +2,7 @@ import type { BlockExplanation, Incident } from '../types/incident'
 
 /** Friendly names and one-line "why it matters" for entity types. Mirrors utils/block_reasons.py. */
 export const ENTITY_INFO: Record<string, { label: string; why: string }> = {
-  AADHAAR: { label: 'Aadhaar number', why: 'A 12-digit Indian national ID with a valid checksum. It identifies a person and is protected under the DPDP Act.' },
+  AADHAAR: { label: 'Aadhaar number', why: 'A 12-digit number in the format of an Indian Aadhaar national ID. Real Aadhaar numbers identify a person and are protected under the DPDP Act.' },
   PAN: { label: 'PAN card number', why: 'An Indian tax ID (5 letters, 4 digits, 1 letter). It is a financial identifier tied to one person.' },
   UPI_ID: { label: 'UPI ID', why: 'A payment address (name@bank). It can be used to request money from the owner.' },
   IFSC: { label: 'IFSC bank code', why: 'A bank branch code that appears together with account details.' },

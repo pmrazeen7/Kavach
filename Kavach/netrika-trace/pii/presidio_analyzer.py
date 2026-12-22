@@ -19,7 +19,7 @@ REGEX_PATTERNS = {
     "PAN":           r"\b[A-Z]{5}[0-9]{4}[A-Z]\b",
     # UPI ID: must end with a real UPI handle suffix
     # Excludes URL auth patterns like user:pass@host by requiring known VPA suffixes
-    "UPI_ID":        r"\b[a-zA-Z0-9._\-]{3,}@(?:upi|paytm|okaxis|okicici|okhdfcbank|ybl|axisbank|sbi|ibl|apl|rajgovhdfcbank|pingpay|naviaxis|oksbi|okaxis|waicici|rauthdfcbank)\b",
+    "UPI_ID":        r"\b[a-zA-Z0-9._\-]{3,}@(?:upi|paytm|okaxis|okicici|okhdfcbank|ybl|axisbank|sbi|ibl|apl|rajgovhdfcbank|pingpay|naviaxis|oksbi|okaxis|waicici|rauthdfcbank|axl|fbl|jupiteraxis|ikwik|freecharge|yesbankltd|kotak|idfcfirst|aubank|cnrb|yapl|abfspay|timecosmos|tapicici|okbizaxis)\b",
     "IFSC":          r"\b[A-Z]{4}0[A-Z0-9]{6}\b",
     "INDIAN_PHONE":  r"\b(?:\+91[\s\-]?)?[6-9]\d{9}\b",
     "CREDIT_CARD":   r"\b(?:\d{4}[\s\-]?){3}\d{4}\b",
@@ -122,7 +122,7 @@ class PresidioAnalyzerWrapper:
             "AADHAAR": (r"\b[2-9]\d{3}\s?\d{4}\s?\d{4}\b", 0.85),
             "PAN": (r"\b[A-Z]{5}[0-9]{4}[A-Z]\b", 0.9),
             # Tightened UPI: only match known VPA handle suffixes
-            "UPI_ID": (r"\b[a-zA-Z0-9._\-]{3,}@(?:upi|paytm|okaxis|okicici|okhdfcbank|ybl|axisbank|sbi|ibl|apl|pingpay|naviaxis|oksbi|waicici)\b", 0.7),
+            "UPI_ID": (r"\b[a-zA-Z0-9._\-]{3,}@(?:upi|paytm|okaxis|okicici|okhdfcbank|ybl|axisbank|sbi|ibl|apl|pingpay|naviaxis|oksbi|waicici|axl|fbl|jupiteraxis|ikwik|freecharge|yesbankltd|kotak|idfcfirst|aubank|cnrb|yapl|abfspay|timecosmos|tapicici|okbizaxis)\b", 0.7),
             "IFSC": (r"\b[A-Z]{4}0[A-Z0-9]{6}\b", 0.85),
             "INDIAN_PHONE": (r"\b(?:\+91[\s\-]?)?[6-9]\d{9}\b", 0.6),
         }

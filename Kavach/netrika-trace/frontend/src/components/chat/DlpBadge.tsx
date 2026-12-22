@@ -31,7 +31,7 @@ export default function DlpBadge({ dlp }: { dlp: ChatMessage['dlp'] }) {
           ))}
         </div>
       )}
-      {dlp.explanation && <BlockReasonList e={dlp.explanation} />}
+      {dlp.explanation?.headline && <BlockReasonList e={dlp.explanation} />}
       {dlp.decision !== 'ALLOW' && dlp.incident_id && <div className="mt-1.5 font-mono text-[10px] text-faint">Incident {dlp.incident_id}</div>}
     </div>
   )
