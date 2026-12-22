@@ -5,7 +5,7 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import CommandPalette from '../ui/CommandPalette'
 import EasterEggs from '../EasterEggs'
-import Onboarding, { onboardingSeen } from '../Onboarding'
+import Onboarding from '../Onboarding'
 import { useWebSocket } from '../../hooks/useWebSocket'
 import { PALETTE_EVENT } from '../../lib/palette'
 
@@ -25,7 +25,8 @@ export default function Layout() {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [drawer, setDrawer] = useState(false)
   const [palette, setPalette] = useState(false)
-  const [tour, setTour] = useState(() => !onboardingSeen())
+  // The welcome tour no longer opens by itself after login; it can still be replayed from the command palette.
+  const [tour, setTour] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,18 +80,16 @@ export default function Layout() {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <TopBar onOpenPalette={() => setPalette(true)} onOpenDrawer={() => setDrawer(true)} />
         <main id="main" className="min-h-0 flex-1 overflow-y-auto rounded-2xl">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="pb-4"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+          {/* Fade in only. An exit animation with mode="wait" could stall and leave the new page invisible. */}
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16 }}
+            className="pb-4"
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
 

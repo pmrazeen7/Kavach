@@ -323,15 +323,19 @@ def create_app() -> web.Application:
     frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend", "dist")
     frontend_index = os.path.join(frontend_dist, "index.html")
 
+    async def serve_index(_request: web.Request) -> web.StreamResponse:
+        # Never cache the HTML shell: it names the hashed asset files of the current build.
+        return web.FileResponse(frontend_index, headers={"Cache-Control": "no-cache"})
+
     # Web & Landing
     if os.path.isfile(frontend_index):
-        app.router.add_get("/", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/dashboard", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/dashboard/{tail:.*}", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/login", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/search", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/compliance", lambda r: web.FileResponse(frontend_index))
-        app.router.add_get("/incidents/{tail:.*}", lambda r: web.FileResponse(frontend_index))
+        app.router.add_get("/", serve_index)
+        app.router.add_get("/dashboard", serve_index)
+        app.router.add_get("/dashboard/{tail:.*}", serve_index)
+        app.router.add_get("/login", serve_index)
+        app.router.add_get("/search", serve_index)
+        app.router.add_get("/compliance", serve_index)
+        app.router.add_get("/incidents/{tail:.*}", serve_index)
         assets_dir = os.path.join(frontend_dist, "assets")
         if os.path.isdir(assets_dir):
             app.router.add_static("/assets", assets_dir, name="frontend_assets")
@@ -415,7 +419,7 @@ def create_app() -> web.Application:
     app.router.add_get("/ws/policy-sync", websocket_policy_handler)
 
     if os.path.isfile(frontend_index):
-        app.router.add_get("/{tail:.*}", lambda r: web.FileResponse(frontend_index))
+        app.router.add_get("/{tail:.*}", serve_index)
 
     return app
 
