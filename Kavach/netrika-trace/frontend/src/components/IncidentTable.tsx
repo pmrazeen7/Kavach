@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCheck, ChevronLeft, ChevronRight, Download, FileDown } from 'lucide-react'
 import type { Incident } from '../types/incident'
+import { foundSummary } from '../lib/blockReason'
 import { apiDownload } from '../lib/api'
 import { DecisionBadge, Badge } from './ui/Badge'
 import Button from './ui/Button'
@@ -108,7 +109,7 @@ export default function IncidentTable({
     }
   }
 
-  const colSpan = selectable ? 9 : 8
+  const colSpan = selectable ? 10 : 9
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-card" aria-label={title}>
@@ -123,7 +124,7 @@ export default function IncidentTable({
       </div>
 
       <div className="hidden max-h-[560px] overflow-auto md:block">
-        <table className="w-full min-w-[960px] text-sm">
+        <table className="w-full min-w-[1100px] text-sm">
           <thead className="sticky top-0 z-10 bg-subtle text-left text-xs font-medium text-muted">
             <tr>
               {selectable && (
@@ -134,6 +135,7 @@ export default function IncidentTable({
               <th className="px-3 py-3">Time</th>
               <th className="px-3 py-3">Destination</th>
               <th className="px-3 py-3">Decision</th>
+              <th className="px-3 py-3">Why</th>
               <th className="px-3 py-3">Risk</th>
               <th className="px-3 py-3">Source IP</th>
               <th className="px-3 py-3">Method</th>
@@ -186,6 +188,11 @@ export default function IncidentTable({
                     </div>
                   </td>
                   <td className="px-3 py-3"><DecisionBadge decision={inc.decision} /></td>
+                  <td className="max-w-[260px] px-3 py-3" title={inc.block_reason || undefined}>
+                    {inc.decision === 'ALLOW' ? <span className="text-faint">Nothing sensitive</span> : (
+                      <span className="line-clamp-2 text-[13px] text-muted">{foundSummary(inc) || `Risk score ${inc.risk_score}`}</span>
+                    )}
+                  </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-2">
                       <span className="w-7 font-medium tabular-nums text-fg">{inc.risk_score}</span>
@@ -233,7 +240,7 @@ export default function IncidentTable({
                   <span className="truncate font-medium text-fg">{inc.target_host || 'Unknown host'}</span>
                   <DecisionBadge decision={inc.decision} />
                 </div>
-                <div className="mt-0.5 truncate text-xs text-muted">{inc.intent_label || `#${inc.id.slice(0, 8)}`}</div>
+                <div className="mt-0.5 truncate text-xs text-muted">{inc.decision !== 'ALLOW' && foundSummary(inc) ? foundSummary(inc) : inc.intent_label || `#${inc.id.slice(0, 8)}`}</div>
                 <div className="mt-2 flex items-center gap-3 text-xs text-muted">
                   <span className="font-medium tabular-nums text-fg">Risk {inc.risk_score}</span>
                   <span className="font-mono">{inc.user_ip}</span>

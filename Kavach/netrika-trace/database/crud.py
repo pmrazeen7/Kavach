@@ -347,10 +347,14 @@ def create_incident(
     user_id: str | None = None,
     device_id: str | None = None,
     latency_ms: int = 0,
+    block_reason: str | None = None,
+    reasons_json: str | None = None,
 ) -> Incident:
     session: Session = get_session()
     try:
         incident = Incident(
+            block_reason=block_reason,
+            reasons_json=reasons_json,
             id=incident_id,
             org_id=org_id,
             user_id=user_id,

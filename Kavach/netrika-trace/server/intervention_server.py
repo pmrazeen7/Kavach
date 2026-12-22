@@ -60,6 +60,7 @@ def _dlp_payload_from_result(dlp_result: dict) -> dict:
         "entities_found": dlp_result.get("entities_found", []),
         "code_detected": dlp_result.get("code_detected", False),
         "secrets_detected": dlp_result.get("secrets_detected", False),
+        "explanation": dlp_result.get("block_explanation") or {},
     }
 
 

@@ -249,6 +249,11 @@ async def api_analyze_enterprise(request: web.Request) -> web.Response:
 
         latency_ms = int((time.time() - start_time) * 1000)
 
+        from utils.block_reasons import build_explanation, reason_lines
+
+        explanation = build_explanation(result)
+        result["block_explanation"] = explanation
+
         response_data = {
             "incident_id": result.get("incident_id", ""),
             "decision": result.get("decision", "ALLOW"),
@@ -257,7 +262,9 @@ async def api_analyze_enterprise(request: web.Request) -> web.Response:
             "entities_found": result.get("entities_found", []),
             "code_detected": result.get("code_detected", False),
             "secrets_detected": result.get("secrets_detected", False),
-            "block_reason": _build_block_reason(result),
+            "block_reason": explanation["summary"] if result.get("decision") != "ALLOW" else "",
+            "reasons": reason_lines(explanation),
+            "explanation": explanation,
             "latency_ms": latency_ms,
         }
 
@@ -277,6 +284,7 @@ async def api_analyze_enterprise(request: web.Request) -> web.Response:
             "target_host": target_host,
             "target_url": target_url,
             "latency_ms": latency_ms,
+            "block_reason": response_data["block_reason"],
             "timestamp": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
             "entities_found": dashboard_entities,
             "entity_detections": [

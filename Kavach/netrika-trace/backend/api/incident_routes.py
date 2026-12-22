@@ -53,6 +53,7 @@ async def api_get_incidents(request: web.Request) -> web.Response:
                 "decision": inc.decision,
                 "intent_label": inc.intent_label,
                 "entities_json": inc.entities_json,
+                "block_reason": inc.block_reason,
                 "code_detected": inc.code_detected,
                 "payload_size_bytes": inc.payload_size_bytes,
                 "latency_ms": inc.latency_ms,
@@ -64,6 +65,18 @@ async def api_get_incidents(request: web.Request) -> web.Response:
     except Exception as e:
         logger.error(f"[INCIDENTS-GET] Error: {e}")
         return web.json_response({"error": str(e)}, status=500)
+
+
+def _load_reasons(raw: str | None):
+    """Stored explanation (value-free JSON), or None for incidents recorded before it existed."""
+    if not raw:
+        return None
+    try:
+        import json
+
+        return json.loads(raw)
+    except Exception:
+        return None
 
 
 @require_permission("view_incidents")
@@ -94,6 +107,8 @@ async def api_get_incident_detail(request: web.Request) -> web.Response:
             "decision": incident.decision,
             "intent_label": incident.intent_label,
             "entities_json": incident.entities_json,
+            "block_reason": incident.block_reason,
+            "reasons": _load_reasons(incident.reasons_json),
             "code_detected": incident.code_detected,
             "payload_size_bytes": incident.payload_size_bytes,
             "simulation_html": incident.simulation_html,

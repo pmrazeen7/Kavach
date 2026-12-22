@@ -75,7 +75,18 @@ def logger_node(state: AgentState) -> AgentState:
             count = ent.get("count", 1)
             entity_summary[etype] = entity_summary.get(etype, 0) + count
 
+        explanation = None
+        try:
+            from utils.block_reasons import build_explanation
+
+            explanation = build_explanation(state)
+            state["block_explanation"] = explanation
+        except Exception as e:  # an explanation must never stop an incident being recorded
+            logger.warning(f"[LOGGER] Could not build explanation: {e}")
+
         create_incident(
+            block_reason=(explanation or {}).get("summary") if state.get("decision") != "ALLOW" else "",
+            reasons_json=json.dumps(explanation) if explanation else None,
             incident_id=incident_id,
             user_ip=state.get("user_ip", "unknown"),
             target_host=state.get("target_host", "unknown"),

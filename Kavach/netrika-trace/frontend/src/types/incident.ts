@@ -7,6 +7,25 @@ export interface EntityDetection {
   detector_source: string
 }
 
+/** Value-free explanation of a decision (built by utils/block_reasons.py). */
+export interface BlockExplanation {
+  decision: Decision
+  headline: string
+  summary: string
+  rule: string
+  rule_label: string
+  rule_detail: string
+  risk_score: number
+  block_threshold: number
+  warn_threshold: number
+  found: Array<{ type: string; label: string; count: number; why: string }>
+  scanner: Array<{ label: string; category: string; confidence: number; action: string; points: string[] }>
+  risk_factors: Array<{ label: string; detail: string }>
+  advice: string
+  /** True when rebuilt in the browser for an incident stored before reasons were saved. */
+  legacy?: boolean
+}
+
 export interface Incident {
   id: string
   timestamp: string
@@ -18,6 +37,10 @@ export interface Incident {
   decision: Decision
   intent_label: string
   entities_json: string
+  /** One-sentence reason, set when the incident was warned or blocked. */
+  block_reason?: string | null
+  /** Full explanation, only on the detail endpoint. Null for older incidents. */
+  reasons?: BlockExplanation | null
   code_detected: boolean
   payload_size_bytes: number
   simulation_html: string

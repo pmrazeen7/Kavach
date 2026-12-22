@@ -139,6 +139,9 @@ class Incident(Base):
     entities_json = Column(Text, nullable=True)
     code_detected = Column(Boolean, nullable=False, default=False)
     simulation_html = Column(Text, nullable=True)
+    # Why the decision was made: short text plus a structured explanation (JSON). Metadata only, no values.
+    block_reason = Column(Text, nullable=True)
+    reasons_json = Column(Text, nullable=True)
     reviewed = Column(Boolean, nullable=False, default=False)
     reviewed_by = Column(String(255), nullable=True)
     notes = Column(Text, nullable=True)

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { apiUrl } from '../lib/api'
+import type { BlockExplanation } from '../types/incident'
 import { restore as restorePlaceholders, type PlaceholderMap } from '../scanner/rewrite'
 
 /** Chat endpoints require a signed-in user. */
@@ -21,6 +22,8 @@ export interface ChatMessage {
     entities_found: Array<{ type: string; count: number }>
     code_detected: boolean
     secrets_detected: boolean
+    /** Why the request was blocked or warned (value-free). */
+    explanation?: BlockExplanation
     /** Items the server masked in the model's reply. */
     output_flagged?: number
   }
@@ -88,10 +91,10 @@ export function useChat() {
       })
       if (res.status === 422) {
         // Stopped by the server-side scanner: the message never reached the model.
-        const blocked = (await res.json().catch(() => null)) as { message?: string; incident_id?: string; scan?: { score?: number } } | null
+        const blocked = (await res.json().catch(() => null)) as { message?: string; incident_id?: string; scan?: { score?: number }; explanation?: BlockExplanation } | null
         setMessages(prev => [
-          ...prev.map(m => (m.id === userMsg.id ? { ...m, dlp: { incident_id: blocked?.incident_id ?? '', decision: 'BLOCK', risk_score: blocked?.scan?.score ?? 100, intent_label: 'SECRET_LEAK', entities_found: [], code_detected: false, secrets_detected: true } } : m)),
-          { id: (Date.now() + 1).toString(), role: 'system' as const, content: blocked?.message ?? 'Blocked by policy.', timestamp: new Date().toISOString() },
+          ...prev.map(m => (m.id === userMsg.id ? { ...m, dlp: { incident_id: blocked?.incident_id ?? '', decision: 'BLOCK', risk_score: blocked?.scan?.score ?? 100, intent_label: 'SECRET_LEAK', entities_found: [], code_detected: false, secrets_detected: true, explanation: blocked?.explanation } } : m)),
+          { id: (Date.now() + 1).toString(), role: 'system' as const, content: blocked?.explanation?.headline ? `${blocked.explanation.headline}. ${blocked?.message ?? ''}`.trim() : blocked?.message ?? 'Blocked by policy.', timestamp: new Date().toISOString() },
         ])
         return
       }
@@ -188,7 +191,7 @@ export function useChat() {
         const assistantMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: `The document '${file.name}' was BLOCKED by the DLP system. Sensitive data was detected. The document content was not sent to the AI model.`,
+          content: `The document '${file.name}' was blocked. ${scanData.dlp?.explanation?.headline ? `${scanData.dlp.explanation.headline}. ` : 'Sensitive data was detected. '}The document content was not sent to the AI model.`,
           timestamp: new Date().toISOString(),
         }
         setMessages(prev => [...prev, assistantMsg])

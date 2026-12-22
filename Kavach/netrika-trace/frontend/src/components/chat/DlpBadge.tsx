@@ -1,6 +1,7 @@
 import { Code2, KeyRound, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { ChatMessage } from '../../hooks/useChat'
 import { cn } from '../ui/cn'
+import { BlockReasonList } from '../BlockReason'
 
 const tones = {
   BLOCK: { box: 'border-danger/30 bg-danger-soft/60', text: 'text-danger-fg', label: 'Blocked', Icon: ShieldAlert },
@@ -30,6 +31,7 @@ export default function DlpBadge({ dlp }: { dlp: ChatMessage['dlp'] }) {
           ))}
         </div>
       )}
+      {dlp.explanation && <BlockReasonList e={dlp.explanation} />}
       {dlp.decision !== 'ALLOW' && dlp.incident_id && <div className="mt-1.5 font-mono text-[10px] text-faint">Incident {dlp.incident_id}</div>}
     </div>
   )

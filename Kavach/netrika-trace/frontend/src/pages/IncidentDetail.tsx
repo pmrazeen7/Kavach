@@ -6,6 +6,8 @@ import RiskGauge from '../components/RiskGauge'
 import EntityTagCloud from '../components/EntityTagCloud'
 import BreachSimulationViewer from '../components/BreachSimulationViewer'
 import WhatWouldHappenTimeline from '../components/WhatWouldHappenTimeline'
+import BlockReason from '../components/BlockReason'
+import { fallbackExplanation } from '../lib/blockReason'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Skeleton from '../components/ui/Skeleton'
@@ -104,6 +106,8 @@ export default function IncidentDetail() {
       <div className={`flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-center font-semibold ${banner.cls}`}>
         <BannerIcon className="h-5 w-5" /> {banner.text}
       </div>
+
+      <BlockReason e={incident.reasons ?? fallbackExplanation(incident)} />
 
       <section>
         <h2 className="mb-3 text-base font-semibold text-fg">Detected entity types</h2>

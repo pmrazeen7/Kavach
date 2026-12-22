@@ -91,7 +91,7 @@ def summarize(result: ScanResult) -> dict:
         "needs_confirmation": result.needs_confirmation,
         "elapsed_ms": round(result.elapsed_ms, 2),
         "layers": result.layers,
-        "findings": [{"type": f.type, "category": f.category, "confidence": round(f.confidence, 2), "action": f.action, "view": f.view, "fp": f.fp[:12]} for f in result.findings],
+        "findings": [{"type": f.type, "label": f.label, "category": f.category, "confidence": round(f.confidence, 2), "action": f.action, "view": f.view, "fp": f.fp[:12], "reasons": [r for r in f.reasons if not r.startswith("source:")][:12]} for f in result.findings],
     }
 
 

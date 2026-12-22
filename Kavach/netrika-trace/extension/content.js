@@ -130,6 +130,10 @@ function applyBlockPolicy(verdict) {
             risk_score: Math.max(verdict?.risk_score || 0, 85),
             entities_found: policyEntities,
             block_reason: `Sensitive data detected: ${summary}`,
+            reasons: [
+                'Browser policy: Aadhaar, PAN, UPI, bank, card, e-mail, phone, keys and credentials are never uploaded, whatever the risk score.',
+                `Found ${summary}.`,
+            ],
         };
     }
     return { decision: 'ALLOW', risk_score: 0, entities_found: [], block_reason: '' };
@@ -216,6 +220,11 @@ function formatIntentLabel(intent) {
 
 function buildVerdictDetails(verdict) {
     const details = [];
+    // The server explains each finding; show that instead of a generic line.
+    if (Array.isArray(verdict.reasons) && verdict.reasons.length) {
+        verdict.reasons.slice(0, 6).forEach(r => details.push(r));
+        return details;
+    }
     if (verdict.block_reason) details.push(verdict.block_reason);
     else if (verdict.reason) details.push(verdict.reason);
     const entities = verdict.entities_found || [];

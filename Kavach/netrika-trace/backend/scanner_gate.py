@@ -24,12 +24,15 @@ logger = logging.getLogger(__name__)
 GATED_POST = "/api/chat"
 
 
-def _record_block(request: web.Request, message: str, result) -> str:
+def _record_block(request: web.Request, message: str, result) -> tuple[str, dict]:
     """Create an incident row (hash + metadata only) for a message stopped at the gate."""
     from database.crud import create_incident
 
+    from utils.block_reasons import from_scan_result
+
     incident_id = str(uuid.uuid4())
     entities = {e["type"]: e["count"] for e in service.to_entities(result)}
+    explanation = from_scan_result(result, risk_score=max(result.score, 85))
     user = request.get("user") or {}
     try:
         create_incident(
@@ -48,10 +51,12 @@ def _record_block(request: web.Request, message: str, result) -> str:
             code_detected=False,
             org_id=user.get("org_id"),
             user_id=user.get("sub") or user.get("user_id"),
+            block_reason=explanation["summary"],
+            reasons_json=json.dumps(explanation),
         )
     except Exception:
         logger.exception("[SCANNER-GATE] could not record blocked incident")
-    return incident_id
+    return incident_id, explanation
 
 
 async def _broadcast(event: dict) -> None:
@@ -98,10 +103,11 @@ async def scanner_gate(request: web.Request, handler):
     result = await loop.run_in_executor(None, lambda: service.scan_text(message, history=history, confirmed=confirmed, deep=False))
 
     if result.action == "BLOCK":
-        incident_id = _record_block(request, message, result)
+        incident_id, explanation = _record_block(request, message, result)
         await _broadcast({
             "id": incident_id, "decision": "BLOCK", "risk_score": max(result.score, 85), "user_ip": "chat-ui", "target_host": "gemini.google.com",
             "http_method": "POST", "intent_label": "SECRET_LEAK", "entities_json": json.dumps({e["type"]: e["count"] for e in service.to_entities(result)}),
+            "block_reason": explanation["summary"],
             "timestamp": datetime.now(timezone.utc).isoformat(),
         })
         return web.json_response(
@@ -110,6 +116,7 @@ async def scanner_gate(request: web.Request, handler):
                 "blocked": True,
                 "incident_id": incident_id,
                 "scan": result.to_dict(),
+                "explanation": explanation,
                 "message": "This message contains data that policy does not allow to leave. It was not sent to the AI model.",
             },
             status=422,
