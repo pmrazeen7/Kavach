@@ -5,7 +5,8 @@ import { CheckCheck, ChevronLeft, ChevronRight, Download, FileDown } from 'lucid
 import type { Incident } from '../types/incident'
 import { foundSummary } from '../lib/blockReason'
 import { apiDownload } from '../lib/api'
-import { DecisionBadge, Badge } from './ui/Badge'
+import { parseTimestamp } from '../lib/time'
+import { DecisionBadge } from './ui/Badge'
 import Button from './ui/Button'
 import IconButton from './ui/IconButton'
 import EmptyState from './ui/EmptyState'
@@ -34,8 +35,8 @@ function hostColor(host: string) {
   return `hsl(${h} 70% 90%)`
 }
 
-function riskTone(score: number) {
-  return score >= 70 ? 'bg-danger' : score >= 30 ? 'bg-warn' : 'bg-success'
+function riskText(score: number) {
+  return score >= 70 ? 'text-danger-fg' : score >= 30 ? 'text-warn-fg' : 'text-muted'
 }
 
 function csvCell(v: unknown) {
@@ -109,11 +110,11 @@ export default function IncidentTable({
     }
   }
 
-  const colSpan = selectable ? 10 : 9
+  const colSpan = selectable ? 7 : 6
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-card" aria-label={title}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <div className="flex flex-wrap items-center gap-2">
           {toolbar}
@@ -124,31 +125,28 @@ export default function IncidentTable({
       </div>
 
       <div className="hidden max-h-[560px] overflow-auto md:block">
-        <table className="w-full min-w-[1100px] text-sm">
-          <thead className="sticky top-0 z-10 bg-subtle text-left text-xs font-medium text-muted">
+        <table className="w-full min-w-[700px] text-sm">
+          <thead className="sticky top-0 z-10 bg-subtle text-left text-[11px] font-semibold uppercase tracking-wider text-muted">
             <tr>
               {selectable && (
-                <th className="w-10 py-3 pl-4">
+                <th className="w-10 py-3 pl-5">
                   <input type="checkbox" aria-label="Select all rows on this page" checked={allOnPage} onChange={toggleAll} className="h-4 w-4 rounded border-line accent-[rgb(var(--accent))]" />
                 </th>
               )}
               <th className="px-3 py-3">Time</th>
               <th className="px-3 py-3">Destination</th>
               <th className="px-3 py-3">Decision</th>
-              <th className="px-3 py-3">Why</th>
               <th className="px-3 py-3">Risk</th>
-              <th className="px-3 py-3">Source IP</th>
-              <th className="px-3 py-3">Method</th>
-              <th className="px-3 py-3">Review</th>
-              <th className="px-3 py-3 pr-4 text-right">Report</th>
+              <th className="px-3 py-3">Why</th>
+              <th className="px-3 py-3 pr-5 text-right">Report</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-line/70">
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="border-t border-line">
+                <tr key={i}>
                   <td colSpan={colSpan} className="p-3">
-                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-10 w-full" />
                   </td>
                 </tr>
               ))
@@ -159,52 +157,59 @@ export default function IncidentTable({
                 </td>
               </tr>
             ) : (
-              rows.map((inc, i) => (
+              rows.map((inc, i) => {
+                const when = inc.timestamp ? parseTimestamp(inc.timestamp) : null
+                const tz = { timeZone: 'Asia/Kolkata' } as const
+                return (
                 <motion.tr
                   key={inc.id}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(i, 10) * 0.025 }}
                   onClick={() => navigate(`/incidents/${inc.id}`)}
-                  className={cn('cursor-pointer border-t border-line transition-colors hover:bg-subtle/70', selected.has(inc.id) && 'bg-accent-soft/40')}
+                  className={cn('group cursor-pointer transition-colors hover:bg-accent-soft/30', selected.has(inc.id) && 'bg-accent-soft/40')}
                 >
                   {selectable && (
-                    <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3.5 pl-5" onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" aria-label={`Select incident ${inc.id.slice(0, 8)}`} checked={selected.has(inc.id)} onChange={() => toggleOne(inc.id)} className="h-4 w-4 rounded border-line accent-[rgb(var(--accent))]" />
                     </td>
                   )}
-                  <td className="whitespace-nowrap px-3 py-3 text-muted">
-                    {inc.timestamp ? new Date(inc.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '—'}
+                  <td className="whitespace-nowrap px-3 py-3.5">
+                    {when ? (
+                      <>
+                        <div className="font-medium text-fg">{when.toLocaleDateString('en-IN', { ...tz, day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                        <div className="text-xs text-muted">{when.toLocaleTimeString('en-IN', { ...tz, hour: 'numeric', minute: '2-digit' })}</div>
+                      </>
+                    ) : '—'}
                   </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-ink" style={{ background: hostColor(inc.target_host || '?') }}>
+                  <td className="px-3 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-ink" style={{ background: hostColor(inc.target_host || '?') }}>
                         {(inc.target_host || '?').replace(/^www\./, '').charAt(0).toUpperCase()}
                       </span>
                       <div className="min-w-0">
                         <div className="truncate font-medium text-fg">{inc.target_host || 'Unknown host'}</div>
-                        <div className="truncate text-xs text-muted">{inc.intent_label || `#${inc.id.slice(0, 8)}`}</div>
+                        <div className="truncate text-xs text-muted">
+                          <span className="font-mono">{inc.http_method || '—'}</span> · {inc.user_ip}
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 py-3"><DecisionBadge decision={inc.decision} /></td>
-                  <td className="max-w-[260px] px-3 py-3" title={inc.block_reason || undefined}>
-                    {inc.decision === 'ALLOW' ? <span className="text-faint">Nothing sensitive</span> : (
-                      <span className="line-clamp-2 text-[13px] text-muted">{foundSummary(inc) || `Risk score ${inc.risk_score}`}</span>
+                  <td className="px-3 py-3.5">
+                    <DecisionBadge decision={inc.decision} />
+                    {inc.reviewed !== undefined && inc.decision !== 'ALLOW' && (
+                      <div className="mt-0.5 whitespace-nowrap text-[11px] text-faint">{inc.reviewed ? 'Reviewed' : 'Pending review'}</div>
                     )}
                   </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-7 font-medium tabular-nums text-fg">{inc.risk_score}</span>
-                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-                        <span className={cn('block h-full rounded-full', riskTone(inc.risk_score))} style={{ width: `${Math.min(100, inc.risk_score)}%` }} />
-                      </span>
-                    </div>
+                  <td className="px-3 py-3.5">
+                    <span className={cn('font-medium tabular-nums', riskText(inc.risk_score))}>{inc.risk_score}</span>
                   </td>
-                  <td className="px-3 py-3 font-mono text-[13px] text-muted">{inc.user_ip}</td>
-                  <td className="px-3 py-3"><Badge tone="neutral" className="font-mono text-[11px]">{inc.http_method || '—'}</Badge></td>
-                  <td className="px-3 py-3">{inc.reviewed === undefined ? <span className="text-faint">—</span> : inc.reviewed ? <Badge tone="success">Reviewed</Badge> : <Badge tone="neutral">Pending</Badge>}</td>
-                  <td className="px-3 py-3 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
+                  <td className="min-w-[170px] max-w-[300px] px-3 py-3.5" title={inc.block_reason || undefined}>
+                    {inc.decision === 'ALLOW' ? <span className="text-faint">Nothing sensitive</span> : (
+                      <span className="line-clamp-2 text-[13px] leading-snug text-muted">{foundSummary(inc) || `Risk score ${inc.risk_score}`}</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-3.5 pr-5 text-right" onClick={(e) => e.stopPropagation()}>
                     <IconButton
                       label="Download PDF report"
                       className="h-8 w-8"
@@ -218,7 +223,8 @@ export default function IncidentTable({
                     </IconButton>
                   </td>
                 </motion.tr>
-              ))
+                )
+              })
             )}
           </tbody>
         </table>
@@ -244,7 +250,7 @@ export default function IncidentTable({
                 <div className="mt-2 flex items-center gap-3 text-xs text-muted">
                   <span className="font-medium tabular-nums text-fg">Risk {inc.risk_score}</span>
                   <span className="font-mono">{inc.user_ip}</span>
-                  <span>{inc.timestamp ? new Date(inc.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span>
+                  <span>{inc.timestamp ? parseTimestamp(inc.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span>
                 </div>
               </button>
             </li>
@@ -252,7 +258,7 @@ export default function IncidentTable({
         )}
       </ul>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4 text-sm text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-subtle/40 px-5 py-3 text-sm text-muted">
         <span>
           Showing {from}-{to} of {incidents.length} result{incidents.length === 1 ? '' : 's'}
         </span>

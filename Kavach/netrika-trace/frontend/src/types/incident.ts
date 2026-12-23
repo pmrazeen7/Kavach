@@ -26,6 +26,16 @@ export interface BlockExplanation {
   legacy?: boolean
 }
 
+export interface Snippet {
+  label: string
+  category: string
+  confidence: number
+  line: number
+  before_cut: boolean
+  after_cut: boolean
+  segments: Array<{ t: 'text' | 'hit'; v: string; label?: string; main?: boolean }>
+}
+
 export interface Incident {
   id: string
   timestamp: string
@@ -41,6 +51,8 @@ export interface Incident {
   block_reason?: string | null
   /** Full explanation, only on the detail endpoint. Null for older incidents. */
   reasons?: BlockExplanation | null
+  /** Masked evidence: where the sensitive data was. Empty for incidents recorded before this existed. */
+  snippets?: Snippet[]
   code_detected: boolean
   payload_size_bytes: number
   simulation_html: string

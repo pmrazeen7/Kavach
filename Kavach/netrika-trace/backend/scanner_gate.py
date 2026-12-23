@@ -29,6 +29,7 @@ def _record_block(request: web.Request, message: str, result) -> tuple[str, dict
     from database.crud import create_incident
 
     from utils.block_reasons import from_scan_result
+    from utils.snippets import build_snippets, collect_findings
 
     incident_id = str(uuid.uuid4())
     entities = {e["type"]: e["count"] for e in service.to_entities(result)}
@@ -53,6 +54,7 @@ def _record_block(request: web.Request, message: str, result) -> tuple[str, dict
             user_id=user.get("sub") or user.get("user_id"),
             block_reason=explanation["summary"],
             reasons_json=json.dumps(explanation),
+            snippets_json=json.dumps(build_snippets(message, collect_findings(message, result.findings))) or None,
         )
     except Exception:
         logger.exception("[SCANNER-GATE] could not record blocked incident")

@@ -1,3 +1,4 @@
+import { parseTimestamp } from '../../lib/time'
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Target, BarChart2, Activity, Zap } from 'lucide-react'
@@ -78,7 +79,7 @@ export default function QualityPanel() {
       ) : (
         <>
           <p className="text-sm text-muted">
-            {current.model_version} · {current.dataset_name} · {current.timestamp ? new Date(current.timestamp).toLocaleString() : 'Timestamp unavailable'} · {sampleCount.toLocaleString()} samples
+            {current.model_version} · {current.dataset_name} · {current.timestamp ? parseTimestamp(current.timestamp).toLocaleString() : 'Timestamp unavailable'} · {sampleCount.toLocaleString()} samples
           </p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {metrics.map((m) => (

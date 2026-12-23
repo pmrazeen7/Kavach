@@ -43,6 +43,14 @@ chrome.storage.local.get(['device_uuid', 'org_id', 'jwt_token', 'active_policy']
     if (res.jwt_token) jwtToken = res.jwt_token;
     if (res.active_policy) activePolicy = res.active_policy;
     connectWebSocket();
+    // Register on every start, not only on install, so the dashboard always knows this browser is protected.
+    if (deviceId) registerDevice();
+});
+
+// Heartbeat: keep "last seen" fresh while the browser is open.
+chrome.alarms.create('kavach-heartbeat', { periodInMinutes: 5 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === 'kavach-heartbeat' && deviceId) registerDevice();
 });
 
 // 2. Register Device with Enterprise Backend

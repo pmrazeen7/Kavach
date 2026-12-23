@@ -1,3 +1,4 @@
+import { parseTimestamp } from '../lib/time'
 import { useMemo } from 'react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis } from 'recharts'
 import type { HourlyData } from '../types/incident'
@@ -29,7 +30,7 @@ export default function DecisionsChart({ data, window, onWindowChange }: { data:
             : window === '7d'
               ? { weekday: 'short', hour: '2-digit' }
               : { hour: '2-digit', ...(window === '1h' ? { minute: '2-digit' } : {}) }),
-        }).format(new Date(d.timestamp)),
+        }).format(parseTimestamp(d.timestamp)),
         blocked: d.BLOCK,
         warned: d.WARN,
         allowed: d.ALLOW,

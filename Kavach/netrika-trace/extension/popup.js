@@ -22,6 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
     checkBackend();
 
     openDashboardBtn.addEventListener('click', () => {
-        chrome.tabs.create({ url: 'http://localhost:3000/dashboard' });
+        chrome.tabs.create({ url: 'http://localhost:8888/dashboard' });
     });
 });

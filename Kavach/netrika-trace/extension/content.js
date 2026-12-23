@@ -314,6 +314,15 @@ async function handleBufferScan(data) {
     );
 }
 
+// After the extension is reloaded or updated, tabs that were already open keep an orphaned copy of
+// this script that can no longer reach the extension. Reloading the tab fixes it.
+function isExtensionContextInvalid(err) {
+    try {
+        if (!chrome.runtime || !chrome.runtime.id) return true;
+    } catch (_) { return true; }
+    return /context invalidated/i.test(String((err && err.message) || err || ''));
+}
+
 async function respondToScan(requestId, data, analyzeFn) {
     const isMeta = isMetadataScan(data);
     if (!isMeta) showScanning(data.fileName || 'file');
@@ -333,8 +342,20 @@ async function respondToScan(requestId, data, analyzeFn) {
         }
         postScanResult(requestId, allowed);
     } catch (err) {
-        console.error('[Netrika DLP] Scan error — blocking:', err);
-        if (!isMeta) hideScanningOverlay();
+        const stale = isExtensionContextInvalid(err);
+        if (stale) console.warn('[Netrika DLP] Extension was reloaded; this tab must be refreshed. Blocking to be safe.');
+        else console.error('[Netrika DLP] Scan error — blocking:', err);
+        if (!isMeta) await hideScanningOverlay();
+        if (stale && !isMeta) {
+            await showInterventionDialog({
+                mode: 'BLOCK',
+                chip: 'Kavach was updated',
+                title: 'Refresh this page',
+                subject: 'Kavach was reloaded or updated, so this tab lost its connection. The upload was stopped to be safe.',
+                note: 'Press F5 to refresh the page, then try again. Nothing was sent and nothing was logged.',
+                verdict: { decision: 'BLOCK', entities_found: [] },
+            });
+        }
         postScanResult(requestId, false);
     }
 }
@@ -487,7 +508,7 @@ function showScanning(name) {
     tick();
 }
 
-function showInterventionDialog({ mode, subject, verdict }) {
+function showInterventionDialog({ mode, subject, verdict, chip, title, note }) {
     return new Promise(function (resolve) {
         var isBlock = mode === 'BLOCK';
         var details = buildVerdictDetails(verdict);
@@ -497,14 +518,14 @@ function showInterventionDialog({ mode, subject, verdict }) {
             ? '<div class="panel"><h2>Why</h2><ul>' + details.map(function (l) { return '<li>' + tick + '<span>' + escapeHtml(l) + '</span></li>'; }).join('') + '</ul></div>'
             : '';
         var root = ntkOverlay(
-            '<span class="chip ' + tone + '"><i></i>' + (isBlock ? 'Blocked by policy' : 'Needs your decision') + '</span>' +
+            '<span class="chip ' + tone + '"><i></i>' + (chip || (isBlock ? 'Blocked by policy' : 'Needs your decision')) + '</span>' +
             '<div style="position:relative;width:132px;margin:2px auto 0">' + ntkSentinel(isBlock ? 'blocked' : 'suspect') +
             (isBlock ? '<svg class="stamp" style="position:absolute;left:50%;top:50%;margin:-22px 0 0 -62px" width="124" height="44" viewBox="0 0 124 44" aria-hidden="true"><rect x="2" y="2" width="120" height="40" rx="10" fill="rgba(255,255,255,.85)" stroke="#EF4444" stroke-width="3.5"/><text x="62" y="29" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="20" font-weight="800" letter-spacing="3" fill="#EF4444">BLOCKED</text></svg>' : '') +
             '</div>' +
-            '<h1>' + (isBlock ? 'This upload was stopped' : 'Sensitive data found') + '</h1>' +
+            '<h1>' + (title || (isBlock ? 'This upload was stopped' : 'Sensitive data found')) + '</h1>' +
             '<p class="sub">' + escapeHtml(subject) + '</p>' +
             list +
-            '<p class="note">' + (isBlock
+            '<p class="note">' + (note ? escapeHtml(note) : isBlock
                 ? 'The incident was logged to your Netrika dashboard. The file was not sent.'
                 : 'This will be logged to your Netrika dashboard. Cancelling keeps the data inside your organisation.') + '</p>' +
             '<div class="row"><button type="button" id="ntk-cancel" class="' + (isBlock ? 'primary' : '') + '">' + (isBlock ? 'Close' : 'Cancel upload') + '</button>' +

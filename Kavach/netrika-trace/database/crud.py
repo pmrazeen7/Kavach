@@ -157,10 +157,14 @@ def get_device_by_uuid(device_uuid: str) -> Device | None:
         session.close()
 
 
-def list_devices_by_org(org_id: str) -> list[Device]:
+def list_devices_by_org(org_id: str | None) -> list[Device]:
+    """Devices of one organisation, or of every organisation when org_id is None (super admin)."""
     session: Session = get_session()
     try:
-        return session.query(Device).filter(Device.org_id == org_id).order_by(Device.last_seen.desc()).all()
+        query = session.query(Device)
+        if org_id is not None:
+            query = query.filter(Device.org_id == org_id)
+        return query.order_by(Device.last_seen.desc()).all()
     finally:
         session.close()
 
@@ -349,12 +353,14 @@ def create_incident(
     latency_ms: int = 0,
     block_reason: str | None = None,
     reasons_json: str | None = None,
+    snippets_json: str | None = None,
 ) -> Incident:
     session: Session = get_session()
     try:
         incident = Incident(
             block_reason=block_reason,
             reasons_json=reasons_json,
+            snippets_json=snippets_json,
             id=incident_id,
             org_id=org_id,
             user_id=user_id,

@@ -84,7 +84,19 @@ def logger_node(state: AgentState) -> AgentState:
         except Exception as e:  # an explanation must never stop an incident being recorded
             logger.warning(f"[LOGGER] Could not build explanation: {e}")
 
+        snippets: list = []
+        try:
+            payload = state.get("payload") or ""
+            if payload and state.get("decision") != "ALLOW":
+                from scanner.service import scan_text
+                from utils.snippets import build_snippets, collect_findings
+
+                snippets = build_snippets(payload, collect_findings(payload, scan_text(payload, deep=False).findings))
+        except Exception as e:  # evidence is a bonus; never stop an incident being recorded
+            logger.warning(f"[LOGGER] Could not build snippets: {e}")
+
         create_incident(
+            snippets_json=json.dumps(snippets) if snippets else None,
             block_reason=(explanation or {}).get("summary") if state.get("decision") != "ALLOW" else "",
             reasons_json=json.dumps(explanation) if explanation else None,
             incident_id=incident_id,

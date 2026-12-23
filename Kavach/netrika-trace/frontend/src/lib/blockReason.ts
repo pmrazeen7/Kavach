@@ -64,7 +64,7 @@ export function fallbackExplanation(incident: Incident): BlockExplanation {
     summary: incident.block_reason || '',
     rule: 'unknown',
     rule_label: `Risk score ${incident.risk_score}/100`,
-    rule_detail: 'This incident was recorded before the detailed reasons were stored, so only what was found and the risk score are available.',
+    rule_detail: 'Only what was found and the risk score are available for this incident.',
     risk_score: incident.risk_score,
     block_threshold: 70,
     warn_threshold: 40,

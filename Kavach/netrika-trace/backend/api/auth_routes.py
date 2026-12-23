@@ -142,7 +142,9 @@ async def api_me(request: web.Request) -> web.Response:
 async def api_list_devices(request: web.Request) -> web.Response:
     """GET /api/v1/auth/devices — List registered devices for organization."""
     user = request["user"]
-    devices = list_devices_by_org(user["org_id"])
+    # Extensions register without signing in, so they land in "default-org". The super admin sees every
+    # organisation (as they already do for incidents); other roles only see their own.
+    devices = list_devices_by_org(None if user["role"] == "SUPER_ADMIN" else user["org_id"])
     data = [
         {
             "id": d.id,

@@ -20,6 +20,8 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
   )
 }
 
+const dot: Record<Decision, string> = { ALLOW: 'bg-success', WARN: 'bg-warn', BLOCK: 'bg-danger' }
+
 const decisionMap: Record<Decision, { tone: Tone; label: string }> = {
   ALLOW: { tone: 'success', label: 'Allowed' },
   WARN: { tone: 'warn', label: 'Warned' },
@@ -29,10 +31,10 @@ const decisionMap: Record<Decision, { tone: Tone; label: string }> = {
 export function DecisionBadge({ decision }: { decision: Decision }) {
   const d = decisionMap[decision]
   return (
-    <Badge tone={d.tone}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+    <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium text-fg">
+      <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', dot[decision])} />
       {d.label}
-    </Badge>
+    </span>
   )
 }
 export default Badge

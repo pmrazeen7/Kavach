@@ -1,27 +1,22 @@
 import { Link, useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { CheckCheck, ChevronRight, FileDown, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { CheckCheck, ChevronRight, FileDown } from 'lucide-react'
 import { useIncidentDetail } from '../hooks/useIncidents'
 import RiskGauge from '../components/RiskGauge'
 import EntityTagCloud from '../components/EntityTagCloud'
 import BreachSimulationViewer from '../components/BreachSimulationViewer'
 import WhatWouldHappenTimeline from '../components/WhatWouldHappenTimeline'
 import BlockReason from '../components/BlockReason'
+import EvidenceSnippets from '../components/EvidenceSnippets'
 import { fallbackExplanation } from '../lib/blockReason'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Skeleton from '../components/ui/Skeleton'
 import EmptyState from '../components/ui/EmptyState'
 import { celebrate, toast } from '../components/ui/Toast'
-import type { Decision } from '../types/incident'
 import { apiDownload, apiFetch } from '../lib/api'
 import { queryClient } from '../lib/queryClient'
-
-const bannerStyle: Record<Decision, { cls: string; text: string; icon: typeof ShieldAlert }> = {
-  BLOCK: { cls: 'bg-danger-soft text-danger-fg', text: 'Request blocked. Data leak prevented.', icon: ShieldAlert },
-  WARN: { cls: 'bg-warn-soft text-warn-fg', text: 'Warning issued. Potential data leak.', icon: TriangleAlert },
-  ALLOW: { cls: 'bg-success-soft text-success-fg', text: 'Request allowed. Within safe parameters.', icon: ShieldCheck },
-}
+import { parseTimestamp } from '../lib/time'
 
 export default function IncidentDetail() {
   const { id } = useParams<{ id: string }>()
@@ -61,9 +56,6 @@ export default function IncidentDetail() {
     entities = JSON.parse(incident.entities_json || '{}')
   } catch { /* ignore */ }
 
-  const banner = bannerStyle[incident.decision]
-  const BannerIcon = banner.icon
-
   const saveReview = async () => {
     try {
       setSavingReview(true)
@@ -94,7 +86,7 @@ export default function IncidentDetail() {
       <Card className="flex flex-wrap items-start gap-8 p-6">
         <RiskGauge score={incident.risk_score} size={150} />
         <div className="grid min-w-[260px] flex-1 grid-cols-1 gap-5 sm:grid-cols-3">
-          <MetaItem label="Timestamp" value={incident.timestamp ? new Date(incident.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—'} />
+          <MetaItem label="Timestamp" value={incident.timestamp ? parseTimestamp(incident.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—'} />
           <MetaItem label="Source IP" value={incident.user_ip} mono />
           <MetaItem label="Target endpoint" value={incident.target_host} mono />
           <MetaItem label="HTTP method" value={incident.http_method} />
@@ -103,11 +95,9 @@ export default function IncidentDetail() {
         </div>
       </Card>
 
-      <div className={`flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-center font-semibold ${banner.cls}`}>
-        <BannerIcon className="h-5 w-5" /> {banner.text}
-      </div>
-
       <BlockReason e={incident.reasons ?? fallbackExplanation(incident)} />
+
+      <EvidenceSnippets snippets={incident.snippets ?? []} decision={incident.decision} />
 
       <section>
         <h2 className="mb-3 text-base font-semibold text-fg">Detected entity types</h2>

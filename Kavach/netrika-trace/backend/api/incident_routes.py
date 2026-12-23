@@ -109,6 +109,7 @@ async def api_get_incident_detail(request: web.Request) -> web.Response:
             "entities_json": incident.entities_json,
             "block_reason": incident.block_reason,
             "reasons": _load_reasons(incident.reasons_json),
+            "snippets": _load_reasons(incident.snippets_json) or [],
             "code_detected": incident.code_detected,
             "payload_size_bytes": incident.payload_size_bytes,
             "simulation_html": incident.simulation_html,

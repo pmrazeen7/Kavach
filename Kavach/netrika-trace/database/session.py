@@ -45,7 +45,7 @@ def init_database(url: str | None = None) -> None:
 
 # Columns added after first release. create_all() never alters an existing table,
 # so add them in place (works on SQLite and PostgreSQL).
-_NEW_COLUMNS = {"incidents": [("block_reason", "TEXT"), ("reasons_json", "TEXT")]}
+_NEW_COLUMNS = {"incidents": [("block_reason", "TEXT"), ("reasons_json", "TEXT"), ("snippets_json", "TEXT")]}
 
 
 def _add_missing_columns(engine) -> None:

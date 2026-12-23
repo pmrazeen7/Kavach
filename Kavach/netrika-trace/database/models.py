@@ -142,6 +142,8 @@ class Incident(Base):
     # Why the decision was made: short text plus a structured explanation (JSON). Metadata only, no values.
     block_reason = Column(Text, nullable=True)
     reasons_json = Column(Text, nullable=True)
+    # Masked evidence snippets (JSON): where the sensitive data was, with values masked. Never raw values.
+    snippets_json = Column(Text, nullable=True)
     reviewed = Column(Boolean, nullable=False, default=False)
     reviewed_by = Column(String(255), nullable=True)
     notes = Column(Text, nullable=True)
