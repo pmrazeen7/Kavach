@@ -34,10 +34,11 @@ async def api_get_incidents(request: web.Request) -> web.Response:
         if len(query_str) > 256 or decision not in ("", "ALLOW", "WARN", "BLOCK"):
             return web.json_response({"error": "Invalid search query or decision"}, status=400)
 
+        bg = request.query.get("background") == "1"
         if query_str or decision:
-            incidents = search_incidents(query_str=query_str, org_id=org_id, decision=decision, limit=limit)
+            incidents = search_incidents(query_str=query_str, org_id=org_id, decision=decision, limit=limit, include_background=bg)
         else:
-            incidents = get_recent_incidents(limit=limit, org_id=org_id)
+            incidents = get_recent_incidents(limit=limit, org_id=org_id, include_background=bg)
 
         data = [
             {

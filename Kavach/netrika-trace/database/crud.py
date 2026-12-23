@@ -425,10 +425,35 @@ def get_incident_by_id(
         session.close()
 
 
-def get_recent_incidents(limit: int = 50, org_id: str | None = None) -> list[Incident]:
+# URL fragments of the AI sites' own analytics and anti-abuse calls. They are scanned like any other
+# request but are not conversations, so they are left out of the log and counts unless asked for.
+BACKGROUND_URL_PARTS = ("/ces/", "/statsc/", "/sentinel/", "/backend-api/lat/", "/rgstr", "/gen_204", "/collect?", "/analytics")
+
+
+def exclude_background(query, include_background: bool = False):
+    if include_background:
+        return query
+    for part in BACKGROUND_URL_PARTS:
+        query = query.filter(~Incident.target_url.like(f"%{part}%"))
+    return query
+
+
+def count_pending_review(org_id: str | None = None) -> int:
+    """Blocked or warned requests nobody has reviewed yet (background traffic excluded)."""
     session: Session = get_session()
     try:
-        query = session.query(Incident)
+        query = session.query(Incident).filter(Incident.decision != "ALLOW", Incident.reviewed.is_(False))
+        if org_id:
+            query = query.filter(Incident.org_id == org_id)
+        return exclude_background(query).count()
+    finally:
+        session.close()
+
+
+def get_recent_incidents(limit: int = 50, org_id: str | None = None, include_background: bool = False) -> list[Incident]:
+    session: Session = get_session()
+    try:
+        query = exclude_background(session.query(Incident), include_background)
         if org_id:
             query = query.filter(Incident.org_id == org_id)
         return query.order_by(Incident.timestamp.desc()).limit(limit).all()
@@ -442,10 +467,11 @@ def search_incidents(
     decision: str | None = None,
     risk_min: int = 0,
     limit: int = 50,
+    include_background: bool = False,
 ) -> list[Incident]:
     session: Session = get_session()
     try:
-        query = session.query(Incident)
+        query = exclude_background(session.query(Incident), include_background)
         if org_id:
             query = query.filter(Incident.org_id == org_id)
         if decision:
@@ -468,7 +494,7 @@ def search_incidents(
 
 
 def get_incident_stats(
-    org_id: str | None = None, window: str = "24h"
+    org_id: str | None = None, window: str = "24h", include_background: bool = False
 ) -> dict[str, Any]:
     session: Session = get_session()
     try:
@@ -481,7 +507,7 @@ def get_incident_stats(
         if window not in durations:
             raise ValueError(f"Unsupported analytics window: {window}")
         cutoff = datetime.now(timezone.utc) - durations[window]
-        base_query = session.query(Incident).filter(Incident.timestamp >= cutoff)
+        base_query = exclude_background(session.query(Incident).filter(Incident.timestamp >= cutoff), include_background)
         if org_id:
             base_query = base_query.filter(Incident.org_id == org_id)
 
@@ -500,6 +526,7 @@ def get_incident_stats(
             "allowed": allowed,
             "avg_latency_ms": round(float(avg_latency), 2),
             "avg_risk_score": round(float(avg_risk), 2),
+            "pending_review": count_pending_review(org_id),
         }
     finally:
         session.close()
@@ -514,7 +541,7 @@ def ensure_utc(dt: datetime | None) -> datetime:
 
 
 def get_traffic_breakdown(
-    window: str = "24h", org_id: str | None = None
+    window: str = "24h", org_id: str | None = None, include_background: bool = False
 ) -> list[dict[str, Any]]:
     session: Session = get_session()
     try:
@@ -556,6 +583,7 @@ def get_traffic_breakdown(
             Incident.decision,
             func.count(Incident.id),
         ).filter(Incident.timestamp >= cutoff)
+        query = exclude_background(query, include_background)
         if org_id:
             query = query.filter(Incident.org_id == org_id)
         grouped_counts = query.group_by(bucket_expression, Incident.decision).all()
@@ -593,7 +621,7 @@ def get_hourly_breakdown(hours: int = 24, org_id: str | None = None) -> list[dic
 def get_entity_type_breakdown(org_id: str | None = None) -> dict[str, int]:
     session: Session = get_session()
     try:
-        query = session.query(EntityDetection.entity_type, func.sum(EntityDetection.entity_count)).join(Incident)
+        query = exclude_background(session.query(EntityDetection.entity_type, func.sum(EntityDetection.entity_count)).join(Incident))
         if org_id:
             query = query.filter(Incident.org_id == org_id)
         results = query.group_by(EntityDetection.entity_type).all()

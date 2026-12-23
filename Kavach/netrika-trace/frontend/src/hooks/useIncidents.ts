@@ -11,13 +11,14 @@ function useLiveQueryOptions() {
     : LIVE_QUERY_OPTIONS
 }
 
-export function useIncidents(limit = 50, decision = '') {
+export function useIncidents(limit = 50, decision = '', background = false) {
   const liveOptions = useLiveQueryOptions()
   return useQuery<Incident[]>({
-    queryKey: ['incidents', limit, decision],
+    queryKey: ['incidents', limit, decision, background],
     queryFn: () => {
       const params = new URLSearchParams({ limit: String(limit) })
       if (decision) params.set('decision', decision)
+      if (background) params.set('background', '1')
       return apiFetch<Incident[]>(`/api/v1/incidents?${params.toString()}`)
     },
     ...liveOptions,

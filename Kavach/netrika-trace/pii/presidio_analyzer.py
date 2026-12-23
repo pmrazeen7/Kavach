@@ -95,7 +95,7 @@ class PresidioAnalyzerWrapper:
         "CREDIT_CARD", "EMAIL_ADDRESS", "US_SSN", "CRYPTO", "IBAN_CODE",
         "IP_ADDRESS",
     ]
-    INDIAN_ENTITIES = ["AADHAAR", "PAN", "UPI_ID", "IFSC", "INDIAN_PHONE", "INDIAN_PASSPORT"]
+    INDIAN_ENTITIES = ["AADHAAR", "PAN", "UPI_ID", "IFSC", "INDIAN_PHONE"]
 
     def __init__(self) -> None:
         self._use_presidio = _USE_PRESIDIO

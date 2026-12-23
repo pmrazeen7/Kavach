@@ -15,10 +15,12 @@ logger = logging.getLogger(__name__)
 
 def _broadcast_event(state: AgentState) -> None:
     """Broadcast incident event via Redis pub/sub for dashboard updates."""
+    redis_url = os.getenv("REDIS_URL")
+    if not redis_url:
+        return  # live updates reach the dashboard over the WebSocket; Redis is optional
     try:
         import redis
 
-        redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
         r = redis.from_url(redis_url, socket_timeout=0.2, socket_connect_timeout=0.2)
 
         event = {

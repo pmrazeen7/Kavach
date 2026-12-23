@@ -28,8 +28,9 @@ async def api_get_stats(request: web.Request) -> web.Response:
                 {"error": "window must be one of 1h, 24h, 7d, or 30d"},
                 status=400,
             )
-        stats = get_incident_stats(org_id=org_id, window=window)
-        hourly = get_traffic_breakdown(window=window, org_id=org_id)
+        bg = request.query.get("background") == "1"
+        stats = get_incident_stats(org_id=org_id, window=window, include_background=bg)
+        hourly = get_traffic_breakdown(window=window, org_id=org_id, include_background=bg)
         entity_breakdown = get_entity_type_breakdown(org_id=org_id)
         return web.json_response({
             "stats": stats,
@@ -57,7 +58,7 @@ async def api_global_search(request: web.Request) -> web.Response:
             return web.json_response({"error": "Invalid search query or decision"}, status=400)
         if not 0 <= risk_min <= 100 or not 1 <= limit <= 100:
             return web.json_response({"error": "risk_min must be 0-100 and limit must be 1-100"}, status=400)
-        incidents = search_incidents(query_str=q, org_id=org_id, decision=decision, risk_min=risk_min, limit=limit)
+        incidents = search_incidents(query_str=q, org_id=org_id, decision=decision, risk_min=risk_min, limit=limit, include_background=request.query.get("background") == "1")
         data = [
             {
                 "id": inc.id,

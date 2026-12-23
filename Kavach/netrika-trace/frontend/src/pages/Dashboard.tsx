@@ -49,7 +49,7 @@ export default function Dashboard() {
     }),
     [hourly],
   )
-  const pending = incidents.filter((i) => !i.reviewed && i.decision !== 'ALLOW').length
+  const pending = statsData?.stats.pending_review ?? 0
   const name = displayName(getUser())
   const kpi = { loading: statsLoading, error: statsError }
 

@@ -45,7 +45,7 @@ from backend.api.auth_routes import (
     api_refresh_token,
     api_register_device,
 )
-from backend.api.eval_routes import api_get_evaluations, api_run_evaluation
+from backend.api.eval_routes import api_get_evaluations, api_run_benchmark, api_run_evaluation
 from backend.api.incident_routes import (
     api_get_incident_detail,
     api_get_incident_pdf,
@@ -88,40 +88,6 @@ async def cors_middleware(request: web.Request, handler):
 
 
 # ── Enterprise Analyze Pipeline Endpoint ───────────────────────────
-
-def _build_block_reason(result: dict) -> str:
-    """Human-readable explanation for BLOCK/WARN decisions."""
-    parts: list[str] = []
-
-    intent = result.get("intent_label", "")
-    if intent and intent not in ("SAFE", "AMBIGUOUS"):
-        parts.append(f"Threat type: {intent.replace('_', ' ').title()}")
-
-    entities = result.get("entities_found") or []
-    if entities:
-        entity_bits = []
-        for entity in entities[:8]:
-            etype = str(entity.get("type", "UNKNOWN")).replace("_", " ")
-            count = entity.get("count", 1)
-            entity_bits.append(f"{count}× {etype}")
-        parts.append(f"Sensitive data detected: {', '.join(entity_bits)}")
-
-    if result.get("code_detected"):
-        parts.append("Source code detected in the upload")
-    if result.get("secrets_detected"):
-        parts.append("API keys or credentials detected")
-
-    score = int(result.get("risk_score", 0) or 0)
-    decision = result.get("decision", "ALLOW")
-    if decision == "BLOCK":
-        parts.append(f"Risk score {score}/100 exceeds the block threshold")
-    elif decision == "WARN":
-        parts.append(f"Risk score {score}/100 exceeds the warning threshold")
-    elif score:
-        parts.append(f"Risk score: {score}/100")
-
-    return ". ".join(parts) if parts else f"Risk score: {score}/100"
-
 
 # Entity types that trigger BLOCK for browser extension text and uploads.
 BLOCK_POLICY_TYPES = {
@@ -370,6 +336,7 @@ def create_app() -> web.Application:
 
     # Model Evaluation v1
     app.router.add_post("/api/v1/eval/evaluate", api_run_evaluation)
+    app.router.add_post("/api/v1/eval/run", api_run_benchmark)
     app.router.add_get("/api/v1/eval/latest", api_get_evaluations)
 
     # Layered scanner v1

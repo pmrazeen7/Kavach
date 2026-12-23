@@ -1,12 +1,17 @@
 """Model Evaluation & Benchmark API Routes (v1)."""
 
-import logging
+import asyncio
 import json
+import logging
+import pathlib
+import sys
 from aiohttp import web
 from backend.auth.rbac import get_current_user_from_request, require_permission
 from database.crud import get_latest_model_evaluations, save_model_evaluation
 
 logger = logging.getLogger(__name__)
+
+_ROOT = str(pathlib.Path(__file__).resolve().parents[2])
 
 
 def calculate_metrics(y_true: list[int], y_pred: list[int]) -> dict:
@@ -77,6 +82,49 @@ async def api_run_evaluation(request: web.Request) -> web.Response:
     except Exception as e:
         logger.exception("[EVALUATE] Failed to run evaluation")
         return web.json_response({"error": "Unable to run evaluation"}, status=500)
+
+
+_eval_lock = asyncio.Lock()
+
+
+@require_permission("view_analytics")
+async def api_run_benchmark(request: web.Request) -> web.Response:
+    """POST /api/v1/eval/run — score the current detectors on the labelled benchmark and store the result."""
+    if _eval_lock.locked():
+        return web.json_response({"error": "An evaluation is already running."}, status=409)
+    async with _eval_lock:
+        try:
+            user = get_current_user_from_request(request)
+            org_id = user["org_id"] if user else None
+            # A separate process keeps the benchmark away from the live scanner's settings and keys.
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, "-m", "scanner.eval.quick",
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, cwd=_ROOT,
+            )
+            try:
+                out, _ = await asyncio.wait_for(proc.communicate(), timeout=180)
+            except asyncio.TimeoutError:
+                proc.kill()
+                return web.json_response({"error": "The evaluation took too long and was stopped."}, status=504)
+            line = next((l for l in out.decode("utf-8", "replace").splitlines() if l.startswith("RESULT ")), None)
+            if proc.returncode != 0 or not line:
+                return web.json_response({"error": "The evaluation could not be completed."}, status=500)
+            res = json.loads(line[len("RESULT "):])
+            cm = {k: int(res[k]) for k in ("TP", "FP", "TN", "FN")}
+            tp, fp, fn = cm["TP"], cm["FP"], cm["FN"]
+            precision = tp / (tp + fp) if tp + fp else 0.0
+            recall = tp / (tp + fn) if tp + fn else 0.0
+            f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+            rec = save_model_evaluation(
+                model_version="Kavach scanner (balanced policy)",
+                dataset_name=f"Labelled synthetic benchmark, seed {res.get('seed')}",
+                precision=round(precision, 4), recall=round(recall, 4), f1_score=round(f1, 4),
+                confusion_matrix=cm, org_id=org_id,
+            )
+            return web.json_response({"id": rec.id, "seconds": res.get("seconds"), "confusion_matrix": cm})
+        except Exception:
+            logger.exception("[EVALUATE] benchmark run failed")
+            return web.json_response({"error": "The evaluation could not be completed."}, status=500)
 
 
 @require_permission("view_analytics")

@@ -1,12 +1,13 @@
 import { parseTimestamp } from '../../lib/time'
 import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Target, BarChart2, Activity, Zap } from 'lucide-react'
+import { Target, BarChart2, Activity, Zap, Play } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
 import Card from '../ui/Card'
 import Button from '../ui/Button'
 import Skeleton from '../ui/Skeleton'
 import EmptyState from '../ui/EmptyState'
+import { toast } from '../ui/Toast'
 import StatCard from '../ui/StatCard'
 import type { AuroraTone } from '../ui/Aurora'
 
@@ -26,6 +27,26 @@ export default function QualityPanel() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [running, setRunning] = useState(false)
+
+  const runEvaluation = async () => {
+    setRunning(true)
+    try {
+      await apiFetch('/api/v1/eval/run', { method: 'POST' })
+      setRetry((v) => v + 1)
+      toast.success('Evaluation finished', 'Scores are from the current detectors.')
+    } catch (err) {
+      toast.error('Evaluation failed', err instanceof Error ? err.message : undefined)
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  const runButton = (
+    <Button variant="primary" size="sm" disabled={running} onClick={() => void runEvaluation()}>
+      <Play className="h-3.5 w-3.5" /> {running ? 'Running… about 30 seconds' : 'Run evaluation'}
+    </Button>
+  )
 
   const loadEvaluations = useCallback(async (signal: AbortSignal) => {
     setLoading(true)
@@ -74,13 +95,16 @@ export default function QualityPanel() {
         </Card>
       ) : !current || !cm ? (
         <Card>
-          <EmptyState kind="empty" title="No evaluation results yet" description="Run an evaluation against a labeled dataset to see model metrics here." />
+          <EmptyState kind="empty" title="No evaluation results yet" description="Run the evaluation to score the current detectors on a labelled benchmark." action={runButton} />
         </Card>
       ) : (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">
             {current.model_version} · {current.dataset_name} · {current.timestamp ? parseTimestamp(current.timestamp).toLocaleString() : 'Timestamp unavailable'} · {sampleCount.toLocaleString()} samples
           </p>
+          {runButton}
+          </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {metrics.map((m) => (
               <StatCard key={m.label} label={m.label} aurora={m.aurora} icon={<m.icon className="h-4 w-4" />} value={m.value === null ? null : Math.round(m.value * 1000) / 10} error={m.value === null} />

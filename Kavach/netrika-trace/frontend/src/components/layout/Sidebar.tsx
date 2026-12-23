@@ -58,8 +58,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, onNavigate, isDr
   const [setupOpen, setSetupOpen] = useState(false)
   const [hovered, setHovered] = useState(false)
   const loading = useIsFetching() > 0
-  const total = data?.stats.total ?? 0
-  const badge = total > 99 ? '99+' : total > 0 ? String(total) : null
+  const pending = data?.stats.pending_review ?? 0
+  const badge = pending > 99 ? '99+' : pending > 0 ? String(pending) : null
   const user = getUser()
   const compact = collapsed && !isDrawer
   const needsExtension = devicesLoaded && devices.length === 0

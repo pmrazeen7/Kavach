@@ -64,6 +64,7 @@ export default function Incidents() {
   const decision = (params.get('decision') || '') as DecisionFilter
   const minRisk = Number(params.get('risk') || 0)
   const unreviewed = params.get('unreviewed') === '1'
+  const background = params.get('background') === '1'
   const urlQ = params.get('q') || ''
   const [qInput, setQInput] = useState(urlQ)
   const queryClient = useQueryClient()
@@ -82,15 +83,16 @@ export default function Incidents() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [qInput])
 
-  const list = useIncidents(100, decision)
+  const list = useIncidents(100, decision, background)
   const serverSearch = Boolean(urlQ) || minRisk > 0
   const search = useQuery<SearchRow[]>({
-    queryKey: ['incident-search', urlQ, decision, minRisk],
+    queryKey: ['incident-search', urlQ, decision, minRisk, background],
     queryFn: () => {
       const p = new URLSearchParams({ limit: '100' })
       if (urlQ) p.set('q', urlQ)
       if (decision) p.set('decision', decision)
       if (minRisk) p.set('risk_min', String(minRisk))
+      if (background) p.set('background', '1')
       return apiFetch<SearchRow[]>(`/api/v1/analytics/search?${p.toString()}`)
     },
     enabled: serverSearch,
@@ -175,6 +177,10 @@ export default function Incidents() {
               <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[13px] text-fg">
                 <input type="checkbox" checked={unreviewed} onChange={(e) => update({ unreviewed: e.target.checked ? '1' : null })} className="h-3.5 w-3.5 accent-[rgb(var(--accent))]" />
                 Unreviewed
+              </label>
+              <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-2 text-[13px] text-fg" title="The AI sites' own analytics and anti-abuse calls">
+                <input type="checkbox" checked={background} onChange={(e) => update({ background: e.target.checked ? '1' : null })} className="h-3.5 w-3.5 accent-[rgb(var(--accent))]" />
+                Background traffic
               </label>
             </>
           }

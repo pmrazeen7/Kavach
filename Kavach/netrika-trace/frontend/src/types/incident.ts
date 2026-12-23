@@ -67,6 +67,8 @@ export interface IncidentStats {
   blocked: number
   warned: number
   allowed: number
+  /** Blocked or warned requests nobody has reviewed yet. */
+  pending_review?: number
 }
 
 export interface HourlyData {
